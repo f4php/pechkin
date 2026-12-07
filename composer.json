@@ -33,6 +33,7 @@
         "stan": "phpstan --level=1 analyse src tests"
     },
     "require": {
+        "php": "^8.5.13",
         "f4php/framework": "^0.2.14",
         "guzzlehttp/guzzle": "^7.10"
     },
