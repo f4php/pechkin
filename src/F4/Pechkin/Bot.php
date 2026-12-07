@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace F4\Pechkin;
 
 use Closure,
+    LogicException,
     RuntimeException,
     SessionHandlerInterface,
     Throwable;
@@ -16,21 +17,13 @@ use F4\Core\{
 };
 use F4\Pechkin\{
     BotInterface,
+    BotSessionHandler,
     Client,
     Context,
     RouterTrait,
     DataType\InputFile,
     DataType\Update,
 };
-use function
-    ini_get,
-    ini_set,
-    session_id,
-    session_set_save_handler,
-    session_start,
-    session_status,
-    session_write_close
-    ;
 
 class Bot implements BotInterface
 {
@@ -38,48 +31,39 @@ class Bot implements BotInterface
     use RouterTrait;
     protected Client $client;
     protected Closure $sessionKeyResolver;
-    /** The app's session settings that the bot's own session overrides, restored after it */
-    protected array $previousSessionSettings = [];
-    protected const int DEFAULT_SESSION_LIFETIME = 365 * 24 * 60 * 60; // default session lifetime is a year
+    protected BotSessionHandler $sessionHandler;
 
+    /**
+     * @param ?SessionHandlerInterface $sessionHandler where the bot's sessions are stored; PHP's
+     *        native store (php.ini) when null. Session lifetime is the store's: php.ini's
+     *        session.gc_maxlifetime for the native one, or the store's own gc().
+     */
     public function __construct(
         string $token,
-        protected int $sessionLifeTime = self::DEFAULT_SESSION_LIFETIME,
         protected ?string $secretToken = null,
         ?Closure $sessionKeyResolver = null,
         ?SessionHandlerInterface $sessionHandler = null,
     )
     {
         $this->client = new Client($token);
-        if ($sessionHandler !== null) {
-            if(false === session_set_save_handler($sessionHandler, true)) {
-                throw new RuntimeException('Failed to set session save handler');
-            }
-        }
+        $this->sessionHandler = new BotSessionHandler(storage: $sessionHandler);
         $this->sessionKeyResolver = $sessionKeyResolver ?? $this->resolveSessionKey(...);
     }
     public function deleteWebhook(): bool
     {
         return $this->client->deleteWebhook();
     }
-    protected function endSession(?string $previousSessionId = null): void
-    {
-        session_write_close();
-        // Options passed to session_start() last for the rest of the request: put the app's
-        // own settings back before anything else, the app's session included, starts a session
-        foreach ($this->previousSessionSettings as $name => $value) {
-            ini_set("session.{$name}", $value);
-        }
-        $this->previousSessionSettings = [];
-        // Restore previous session if there was one
-        if ($previousSessionId !== null) {
-            session_id($previousSessionId);
-            session_start();
-        }
-    }
     public function getUpdates(): ResponseInterface
     {
         throw new RuntimeException('Not implemented yet');
+    }
+    /**
+     * The handler of the bot's session, to mount on the webhook route:
+     * Route::post(...)->setSessionHandler($bot->getSessionHandler())->before($bot->interceptWebhook(...))
+     */
+    public function getSessionHandler(): BotSessionHandler
+    {
+        return $this->sessionHandler;
     }
     public function getWebhookConfig(): array
     {
@@ -92,11 +76,16 @@ class Bot implements BotInterface
                 throw new HttpException('Unauthorized', 403);
             }
         }
+        if (!$this->sessionHandler->isSelected()) {
+            throw new LogicException('The bot\'s session handler is not mounted on this route. Add ->setSessionHandler($bot->getSessionHandler()) to the webhook route');
+        }
         $update = Update::fromArray($request->getParameters());
         if(!$key = ($this->sessionKeyResolver)($update)) {
             throw new HttpException('Failed to initialize session', 500);
         }
-        $previousSessionId = $this->startSession($key);
+        if (!$this->sessionHandler->startFor($key)) {
+            throw new RuntimeException('Failed to start the bot\'s session');
+        }
         $context = new Context(
             client:  $this->client,
             update:  $update,
@@ -110,9 +99,8 @@ class Bot implements BotInterface
                 // Deliberately not passed on: Telegram would only retry the update, and
                 // stop delivering for a while if it keeps failing. Log in onException().
             }
-        } finally {
-            $this->endSession($previousSessionId);
         }
+        // F4 saves the session when the route's scope ends
         return new Response()
             ->withStatus(204);
     }
@@ -190,29 +178,5 @@ class Bot implements BotInterface
 
         return $userId !== null ? "user-{$userId}" : null;
 
-    }
-    protected function startSession(string $key): ?string
-    {
-        $previousSessionId = session_id();
-        $previousSessionStatus = session_status();
-        if ($previousSessionStatus === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        $settings = [
-            'use_cookies'      => false,
-            // The ID comes from the verified update, not from the client, so there is nothing
-            // to fixate; strict mode would replace it with a random ID and lose the session
-            'use_strict_mode'  => false,
-            'gc_maxlifetime'   => $this->sessionLifeTime,
-        ];
-        foreach ($settings as $name => $value) {
-            $this->previousSessionSettings[$name] = ini_get("session.{$name}");
-        }
-        session_id($key);
-        session_start($settings);
-        return match($previousSessionStatus) {
-            PHP_SESSION_ACTIVE => $previousSessionId ?: null,
-            default => null,
-        };
     }
 }

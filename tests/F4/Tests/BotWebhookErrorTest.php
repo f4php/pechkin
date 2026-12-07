@@ -7,6 +7,7 @@ namespace F4\Tests;
 use RuntimeException;
 use Throwable;
 use F4\Core\Request;
+use F4\Core\SessionHandler;
 use F4\Core\Exception\HttpException;
 use F4\Pechkin\{
     Bot,
@@ -18,9 +19,6 @@ use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-use function
-    ini_set,
-    sys_get_temp_dir;
 
 /**
  * interceptWebhook() answers 204 whatever a handler does: an error Telegram can't act on
@@ -29,11 +27,14 @@ use function
 #[RunTestsInSeparateProcesses]
 final class BotWebhookErrorTest extends TestCase
 {
+    use BotRouteScopeTrait;
+
     private const string SECRET = 'test-secret';
 
     protected function setUp(): void
     {
-        ini_set('session.save_path', sys_get_temp_dir());
+        $this->useTemporarySessionStore();
+        self::startAppSession(new SessionHandler());
     }
 
     private static function request(string $secret = self::SECRET): Request
@@ -63,7 +64,7 @@ final class BotWebhookErrorTest extends TestCase
 
     public function testUnhandledExceptionStillAnswers204(): void
     {
-        $response = self::failingBot()->interceptWebhook(self::request());
+        $response = self::deliver(self::failingBot(), self::request());
         $this->assertSame(204, $response->getStatusCode());
     }
 
@@ -74,7 +75,7 @@ final class BotWebhookErrorTest extends TestCase
             $handled = $e->getMessage();
         });
 
-        $response = $bot->interceptWebhook(self::request());
+        $response = self::deliver($bot, self::request());
 
         $this->assertSame(204, $response->getStatusCode());
         $this->assertSame('handler failed', $handled);
@@ -86,7 +87,7 @@ final class BotWebhookErrorTest extends TestCase
             throw new RuntimeException('exception handler failed');
         });
 
-        $response = $bot->interceptWebhook(self::request());
+        $response = self::deliver($bot, self::request());
         $this->assertSame(204, $response->getStatusCode());
     }
 
@@ -94,6 +95,6 @@ final class BotWebhookErrorTest extends TestCase
     {
         $this->expectException(HttpException::class);
         $this->expectExceptionCode(403);
-        self::failingBot()->interceptWebhook(self::request('wrong'));
+        self::deliver(self::failingBot(), self::request('wrong'));
     }
 }

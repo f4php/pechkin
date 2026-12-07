@@ -6,7 +6,7 @@ Pechkin is a PHP library for Telegram bots in [F4](https://f4php.org/) apps. A b
 
 ## Installation
 
-Pechkin requires PHP 8.5.13 or later and an F4 app.
+Pechkin requires PHP 8.5.13 or later and f4php/freamework ver 0.3.2 or later.
 
 ```sh
 composer require f4php/pechkin
@@ -55,6 +55,7 @@ class BotModule implements ModuleInterface
 
         $f4->addRoute(
             Route::post('/bot.json', static fn () => true)
+                ->setSessionHandler($bot->getSessionHandler()) // the bot's own session, keyed by user or chat
                 ->before($bot->interceptWebhook(...)),
         );
     }
@@ -76,7 +77,7 @@ use F4\Pechkin\Client;
 new Client(Config::BOT_TOKEN)->sendMessage(chat_id: $userID, text: 'Your order has shipped.');
 ```
 
-The [recipes](https://pechkin.f4php.org/#recipes) cover webhooks, mentions, group and private chats, deep links, inline buttons, sending from an admin panel, and error handling. For coding agents, [llms.txt](https://pechkin.f4php.org/llms.txt) lists them as Markdown.
+The [recipes](https://pechkin.f4php.org/#recipes) cover webhooks, sessions, mentions, group and private chats, deep links, inline buttons, sending from an admin panel, and error handling. For coding agents, [llms.txt](https://pechkin.f4php.org/llms.txt) lists them as Markdown.
 
 ## Development
 

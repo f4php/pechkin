@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c145665e961822f5598a220f6e0d05fc",
+    "content-hash": "c61f2cabe8ba40a023d587b71151f8d5",
     "packages": [
         {
             "name": "cekurte/environment",
@@ -206,16 +206,16 @@
         },
         {
             "name": "f4php/framework",
-            "version": "v0.2.24",
+            "version": "v0.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/f4php/framework.git",
-                "reference": "0e7b080aefe5b830566b80cd9dd4776474c40544"
+                "reference": "2bd66e64328f32f4a0d24a1033ae8920cc474c7d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/f4php/framework/zipball/0e7b080aefe5b830566b80cd9dd4776474c40544",
-                "reference": "0e7b080aefe5b830566b80cd9dd4776474c40544",
+                "url": "https://api.github.com/repos/f4php/framework/zipball/2bd66e64328f32f4a0d24a1033ae8920cc474c7d",
+                "reference": "2bd66e64328f32f4a0d24a1033ae8920cc474c7d",
                 "shasum": ""
             },
             "require": {
@@ -265,10 +265,10 @@
             ],
             "support": {
                 "issues": "https://github.com/f4php/framework/issues",
-                "source": "https://github.com/f4php/framework/tree/v0.2.24"
+                "source": "https://github.com/f4php/framework/tree/v0.3.2"
             },
-            "time": "2026-12-04T19:13:09+00:00",
-            "published-time": "2026-12-04T19:13:27+00:00"
+            "time": "2026-12-07T19:45:38+00:00",
+            "published-time": "2026-12-07T20:25:40+00:00"
         },
         {
             "name": "f4php/hookmanager",

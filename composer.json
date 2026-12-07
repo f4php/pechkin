@@ -34,7 +34,7 @@
     },
     "require": {
         "php": "^8.5.13",
-        "f4php/framework": "^0.2.14",
+        "f4php/framework": "^0.3.2",
         "guzzlehttp/guzzle": "^7.10"
     },
     "require-dev": {

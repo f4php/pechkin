@@ -9,6 +9,7 @@ use F4\Core\{
     ResponseInterface,
 };
 use F4\Pechkin\{
+    BotSessionHandler,
     RouterInterface,
     DataType\InputFile,
 };
@@ -16,6 +17,7 @@ use F4\Pechkin\{
 interface BotInterface extends RouterInterface
 {
     public function deleteWebhook(): bool;
+    public function getSessionHandler(): BotSessionHandler;
     public function getWebhookConfig(): array;
     public function getUpdates(): ResponseInterface;
     public function interceptWebhook(RequestInterface $request): ResponseInterface;
