@@ -14,7 +14,8 @@ use F4\Pechkin\{
 
 use function
     is_string,
-    mb_substr;
+    mb_convert_encoding,
+    substr;
 
 final class On extends AbstractRoutable
 {
@@ -467,13 +468,15 @@ final class On extends AbstractRoutable
         }
 
         $entities = $message?->entities ?? $message?->caption_entities ?? [];
-        $text = $message?->text ?? $message?->caption ?? '';
+        // Entity offsets and lengths are in UTF-16 code units: an emoji outside the BMP takes two
+        $text = mb_convert_encoding($message?->text ?? $message?->caption ?? '', 'UTF-16LE', 'UTF-8');
 
         foreach ($entities as $entity) {
             if ($entity?->type !== $entityType) {
                 continue;
             }
-            if ($when->test(mb_substr($text, $entity->offset, $entity->length))) {
+            $value = mb_convert_encoding(substr($text, $entity->offset * 2, $entity->length * 2), 'UTF-8', 'UTF-16LE');
+            if ($when->test($value)) {
                 return true;
             }
         }
