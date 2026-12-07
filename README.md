@@ -6,7 +6,7 @@ Pechkin is a PHP library for Telegram bots in [F4](https://f4php.org/) apps. A b
 
 ## Installation
 
-Pechkin requires PHP 8.5 or later and an F4 app.
+Pechkin requires PHP 8.5.13 or later and an F4 app.
 
 ```sh
 composer require f4php/pechkin
