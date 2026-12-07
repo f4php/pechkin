@@ -1,88 +1,92 @@
-*ABOUT*
+# Pechkin
 
-Pechkin is a Telegram API wrapper and Bot implementation, designed around the following concepts:
+Pechkin is a PHP library for Telegram bots in [F4](https://f4php.org/) apps. A bot is a list of handlers, each a closure; its webhook is an F4 route; and every Bot API method and type is typed, under its own name.
 
-- Very flexible and rich mechanics for branching Bot logic
-- Declarative configuration style
-- Support for seamless session operations in default PHP style
-- Native support for as many API data types and methods as possible
-- Seamless F4 integration
+**Documentation, recipes and API reference: [pechkin.f4php.org](https://pechkin.f4php.org/)**
 
-**F4 routing integration**
-```php
+## Installation
 
-  $bot = new Bot($token);
+Pechkin requires PHP 8.5 or later and an F4 app.
 
-  $f4->addRoute(
-    Route::post('/bot.json', function (): void {})
-        // This will interrupt normal request processing
-        // and return an empty 204 response on every Telegram webhook request
-        ->before($bot->interceptWebhook(...)),
-  );
-```
-**Simple Bot configuration** 
-
-```php
-new Bot($token)
-    ->register(
-        On::command('/start', function(Context $ctx): void {
-            // ...
-        }),
-    );
+```sh
+composer require f4php/pechkin
 ```
 
-**Advanced Bot configuration example** 
+## Example
+
+Declare what the bot answers, and mount it on a route of your app, in a module:
 
 ```php
-new Bot($token)
-    ->register(
-        // Register handlers that do not require any grouping or special conditions
-        On::command('/start', function(Context $ctx): void {
-            $_SESSION['flow'] = 'my-flow';
-        })
-          // Handler-level middleware
-          ->before(fn(Context $ctx): Context => $ctx->withUpdate(/*...*/))
-          ->onException(Throwable::class, function(Throwable $e, Context $ctx) {
-              // ...
-          }),
-        On::command(When::equals('/cancel'), function(Context $ctx): void {
-            $_SESSION['flow'] = '';
-            // $ctx->client->reply("Hey there!");
-        }),
+namespace App;
 
-        // Flows are groups of handlers with common pre-condition
-        Flow::when(fn(Context $context): bool =>
-            $_SESSION['flow'] === 'my-flow'
+use Throwable;
+use F4\Config;
+use F4\ModuleInterface;
+use F4\Core\{
+    CoreApiInterface,
+    Route,
+};
+use F4\Pechkin\{
+    Bot,
+    Context,
+    On,
+    When,
+};
+
+class BotModule implements ModuleInterface
+{
+    public function __construct(CoreApiInterface &$f4)
+    {
+        $bot = new Bot(
+            token: Config::BOT_TOKEN,
+            secretToken: Config::BOT_WEBHOOK_SECRET,
         )
-          // Flow-level middleware
-          ->before(fn(Context $ctx): Context => $ctx->withUpdate(/*...*/))
-          ->register(
-              On::command(When::startsWith('/command2'), function(Context $ctx): void {
-                  // ...
-              })
-                ->before(fn(Context $ctx) => $ctx->withClient(/*...*/)),
-              On::command(When::oneOf(['/command3', '/command4']), function(Context $ctx): void {
-                  // ...
-              }),
-              On::command(When::matches('~/command[5-7]~'), function(Context $ctx): void {
-                  // ...
-              }),
-              On::default(function(Context $ctx): void {
-                  //...
-              }),
-          )
-          ->onException(Throwable::class, function(Throwable $e, Context $ctx) {
-              // ...
-          }),
-    )
-      ->onException(Throwable::class, function(Throwable $e, Context $ctx) {
-          // ...
-      });
+            ->register(
+                On::command('/start', function (Context $context): void {
+                    $context->message()->reply('Hello!');
+                }),
+                On::callbackQuery(When::startsWith('vote:'), function (Context $context): void {
+                    $context->callback()->answer('Thanks for voting!');
+                }),
+            )
+            ->onException(Throwable::class, static function (Throwable $e): void {
+                error_log($e->getMessage());
+            });
+
+        $f4->addRoute(
+            Route::post('/bot.json', static fn () => true)
+                ->before($bot->interceptWebhook(...)),
+        );
+    }
+}
 ```
 
-**Sessions**
+Register the webhook with Telegram once per environment, for example from a script:
 
-Sessions are supported and enabled by default. Each webhook call automatically gets a session keyed by context:
-private chats are keyed by user ID, groups/supergroups/channels by chat ID.
+```php
+new Bot(token: Config::BOT_TOKEN, secretToken: Config::BOT_WEBHOOK_SECRET)
+    ->registerWebhook(url: 'https://example.org/bot.json');
+```
 
-Session data is available in the conventional $_SESSION global array. Sessions in Pechkin do not use cookies.
+Call any Bot API method from anywhere, with or without a bot:
+
+```php
+use F4\Pechkin\Client;
+
+new Client(Config::BOT_TOKEN)->sendMessage(chat_id: $userID, text: 'Your order has shipped.');
+```
+
+The [recipes](https://pechkin.f4php.org/#recipes) cover webhooks, mentions, group and private chats, deep links, inline buttons, sending from an admin panel, and error handling. For coding agents, [llms.txt](https://pechkin.f4php.org/llms.txt) lists them as Markdown.
+
+## Development
+
+```sh
+composer test   # unit tests
+composer stan   # static analysis
+```
+
+Integration tests call the real Bot API and need a bot token; see the `test:integration:*` scripts in `composer.json`.
+
+## License
+
+MIT, see [LICENSE.md](LICENSE.md).
