@@ -87,7 +87,7 @@ use function
 
 class Client implements ClientInterface
 {
-    protected const string API_VERSION = '10.5';
+    public const string API_VERSION = '10.5';
     protected const int REQUEST_TIMEOUT = 60;
 
     protected ApiClient $apiClient;

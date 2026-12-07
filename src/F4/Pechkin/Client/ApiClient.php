@@ -26,7 +26,7 @@ class ApiClient
 {
     use CanExpandDataTypesTrait;
     protected const string BASE_URL = 'https://api.telegram.org/bot';
-    protected const string API_VERSION = '9.3';
+    protected const string API_VERSION = \F4\Pechkin\Client::API_VERSION; // maintained in Client, see the api-sync skill
     protected const int REQUEST_TIMEOUT = 60;
 
     private float $lastRequestAt = 0.0;
