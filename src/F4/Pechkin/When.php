@@ -11,6 +11,7 @@ use Composer\Pcre\Preg;
 use function
     in_array,
     is_bool,
+    mb_convert_case,
     mb_strlen,
     mb_substr;
 
@@ -42,6 +43,18 @@ final class When
     {
         return new static(
             handler: fn (string $subject): bool => $subject === $this->value,
+            value: $value,
+        );
+    }
+    /**
+     * Like equals(), but ignores letter case, in any script: suits @usernames, which
+     * Telegram treats case-insensitively. Uses full Unicode case folding.
+     */
+    public static function equalsIgnoringCase(string $value): static
+    {
+        return new static(
+            handler: fn (string $subject): bool =>
+                mb_convert_case($subject, MB_CASE_FOLD) === mb_convert_case($this->value, MB_CASE_FOLD),
             value: $value,
         );
     }

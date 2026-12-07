@@ -90,6 +90,36 @@ final class WhenTest extends TestCase
         $this->assertFalse(When::startsWith('привет')->test('мир привет'));
     }
 
+    // equalsIgnoringCase()
+
+    public function testEqualsIgnoringCaseMatchesExactString(): void
+    {
+        $this->assertTrue(When::equalsIgnoringCase('@my_bot')->test('@my_bot'));
+    }
+
+    public function testEqualsIgnoringCaseIgnoresLatinCase(): void
+    {
+        $this->assertTrue(When::equalsIgnoringCase('@my_bot')->test('@My_Bot'));
+        $this->assertTrue(When::equalsIgnoringCase('@My_Bot')->test('@MY_BOT'));
+    }
+
+    public function testEqualsIgnoringCaseIgnoresCaseInOtherScripts(): void
+    {
+        $this->assertTrue(When::equalsIgnoringCase('привет')->test('ПРИВЕТ'));
+        $this->assertTrue(When::equalsIgnoringCase('Straße')->test('STRASSE'));
+    }
+
+    public function testEqualsIgnoringCaseDoesNotMatchDifferentString(): void
+    {
+        $this->assertFalse(When::equalsIgnoringCase('@my_bot')->test('@my_bot2'));
+        $this->assertFalse(When::equalsIgnoringCase('@my_bot')->test('my_bot'));
+    }
+
+    public function testEqualsIgnoringCaseDoesNotMatchPartialString(): void
+    {
+        $this->assertFalse(When::equalsIgnoringCase('@my_bot')->test('hey @My_Bot'));
+    }
+
     // matches()
 
     public function testMatchesReturnsTrueWhenPatternMatches(): void

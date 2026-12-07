@@ -92,6 +92,12 @@ final class OnEntityTest extends TestCase
         $this->assertTrue($on->checkMatch(self::context('🎉 #🎉party', 'hashtag', '#🎉party')));
     }
 
+    public function testMentionIgnoringCaseAfterEmoji(): void
+    {
+        $on = On::mention(When::equalsIgnoringCase('@my_bot'), fn () => null);
+        $this->assertTrue($on->checkMatch(self::context('😀 @My_Bot', 'mention', '@My_Bot')));
+    }
+
     public function testCommandAfterEmoji(): void
     {
         $on = On::command('/start', fn () => null);
