@@ -9,27 +9,19 @@ use F4\Pechkin\{
     AbstractRoutable,
     RouterInterface,
     RouterTrait,
-    ThenAwareTrait,
 };
 
 final class Flow extends AbstractRoutable implements RouterInterface
 {
     use RouterTrait;
-    use ThenAwareTrait;
     protected readonly Closure $handler;
     public const string STATE_SESSION_KEY = 'flow_state';
     protected function __construct(
         protected readonly Closure $matcher,
         public readonly int $priority = self::PRIORITY_NORMAL,
     ) {
-        $this->handler = function(Context $context): mixed {
-            $result = $this->dispatch($context);
-            return array_reduce(
-                callback: fn(mixed $result, Closure $handler) => $handler($context, $result),
-                array: $this->thenHandlers,
-                initial: $result
-            );
-        };
+        // then() callbacks are applied once, by AbstractRoutable::invoke()
+        $this->handler = fn (Context $context): mixed => $this->dispatch($context);
     }
     public static function getState(): ?string
     {
