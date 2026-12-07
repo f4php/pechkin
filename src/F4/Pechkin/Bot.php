@@ -94,13 +94,17 @@ class Bot implements BotInterface
         try {
             $this->dispatch($context);
         } catch (Throwable $e) {
-            $this->processException($e, $context);
-        }
-        finally {
+            try {
+                $this->processException($e, $context);
+            } catch (Throwable) {
+                // Deliberately not passed on: Telegram would only retry the update, and
+                // stop delivering for a while if it keeps failing. Log in onException().
+            }
+        } finally {
             $this->endSession($previousSessionId);
-            return new Response()
-                ->withStatus(204);
         }
+        return new Response()
+            ->withStatus(204);
     }
     public function registerWebhook(
         string $url,
