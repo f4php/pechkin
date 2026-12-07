@@ -23,6 +23,8 @@ use F4\Pechkin\{
     DataType\Update,
 };
 use function
+    ini_get,
+    ini_set,
     session_id,
     session_set_save_handler,
     session_start,
@@ -36,6 +38,8 @@ class Bot implements BotInterface
     use RouterTrait;
     protected Client $client;
     protected Closure $sessionKeyResolver;
+    /** The app's session settings that the bot's own session overrides, restored after it */
+    protected array $previousSessionSettings = [];
     protected const int DEFAULT_SESSION_LIFETIME = 365 * 24 * 60 * 60; // default session lifetime is a year
 
     public function __construct(
@@ -61,6 +65,12 @@ class Bot implements BotInterface
     protected function endSession(?string $previousSessionId = null): void
     {
         session_write_close();
+        // Options passed to session_start() last for the rest of the request: put the app's
+        // own settings back before anything else, the app's session included, starts a session
+        foreach ($this->previousSessionSettings as $name => $value) {
+            ini_set("session.{$name}", $value);
+        }
+        $this->previousSessionSettings = [];
         // Restore previous session if there was one
         if ($previousSessionId !== null) {
             session_id($previousSessionId);
@@ -188,13 +198,18 @@ class Bot implements BotInterface
         if ($previousSessionStatus === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
-        session_id($key);
-        session_start([
+        $settings = [
             'use_cookies'      => false,
-            // 'use_only_cookies' => false,
-            // 'cookie_lifetime'  => 0,
+            // The ID comes from the verified update, not from the client, so there is nothing
+            // to fixate; strict mode would replace it with a random ID and lose the session
+            'use_strict_mode'  => false,
             'gc_maxlifetime'   => $this->sessionLifeTime,
-        ]);
+        ];
+        foreach ($settings as $name => $value) {
+            $this->previousSessionSettings[$name] = ini_get("session.{$name}");
+        }
+        session_id($key);
+        session_start($settings);
         return match($previousSessionStatus) {
             PHP_SESSION_ACTIVE => $previousSessionId ?: null,
             default => null,
