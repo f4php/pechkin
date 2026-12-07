@@ -1,5 +1,5 @@
 {
-  "command": "/start",
+  "command": "start",
   "description": "Test description",
   "is_ephemeral": true
 }

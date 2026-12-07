@@ -18,14 +18,13 @@ readonly class BotCommand extends AbstractDataType
         public readonly string $description,
         public readonly ?bool $is_ephemeral = null,
     ) {
-        if (mb_strlen($this->command) > 32) {
-            throw new InvalidArgumentException('Command length cannot exceed 32 characters');
+        // 1-32 characters: lowercase English letters, digits and underscores, without the leading "/"
+        if (1 !== preg_match('~^[a-z0-9_]{1,32}$~D', $this->command)) {
+            throw new InvalidArgumentException('Command must be 1-32 characters of lowercase English letters, digits and underscores');
         }
-        if (0 === preg_match('~[a-z0-9_]+~', $this->command)) {
-            throw new InvalidArgumentException('Invalid command syntax');
-        }
-        if (mb_strlen($this->description) > 256) {
-            throw new InvalidArgumentException('Description length cannot exceed 32 characters');
+        $descriptionLength = mb_strlen($this->description);
+        if ($descriptionLength < 1 || $descriptionLength > 256) {
+            throw new InvalidArgumentException('Description must be 1-256 characters');
         }
     }
 }
